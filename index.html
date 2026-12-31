@@ -416,7 +416,7 @@ const gkPos=t=>[GX,t?16:H-16];
 const KEY='mascotefc_v1',PR=[200,450,900,1600,2800],ri=o=>RA.indexOf(rar(o)),price=d=>PR[ri(d.ovr)];
 let SV,TM=[];
 function load(){try{SV=JSON.parse(localStorage.getItem(KEY))}catch(e){SV=null}
- if(!SV||!SV.own){const gk=sh(D.filter(d=>d.pos==='G'))[0],ln=sh(D.filter(d=>d.pos!=='G')).slice(0,4);SV={coins:300,own:[gk,...ln].map(d=>D.indexOf(d)),team:null,dif:1,w:0,pl:0}}SV.pk=SV.pk||{};SV.eq=SV.eq||{};SV.dup=SV.dup||{};SV.star=SV.star||{}}
+ if(!SV||!SV.own){const gk=sh(D.filter(d=>d.pos==='G'))[0],ln=sh(D.filter(d=>d.pos!=='G')).slice(0,4);SV={coins:300,own:[gk,...ln].map(d=>D.indexOf(d)),team:null,dif:1,w:0,pl:0}}SV.pk=SV.pk||{};SV.eq=SV.eq||{};SV.dup=SV.dup||{};SV.star=SV.star||{};SV.trc=SV.trc||{}}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}}
 function sv(){SV.ts=Date.now();saveLocal();cloudPush()}
 const POS={Z:0,M:1,A:2},FORMS=[];let TF=[1,2,1];
@@ -991,7 +991,33 @@ function telaFinal(w){const o=$('#ov'),wr=$('#wrap'),[a,c]=NET.role==='g'?[S.fsc
 function verReplay(){const o=$('#ov');o.style.display='none';$('#conf')?.remove();RP.i=0;RP.f=0;RP.w=.7;rlTxt();
  const b=document.createElement('button');b.id='rpv';b.textContent='⬅ Voltar ao resultado';b.onclick=()=>{b.remove();o.style.display=''};$('#wrap').appendChild(b)}
 function limpaFim(){$('#apito')?.remove();$('#conf')?.remove();$('#rpv')?.remove();$('#ov').style.display=''}
-function fin(){fin0();$('#ov').className='rp';startRp();if(S.cup)cupAfter();const[x,y]=S.sc;telaFinal(x>y||(x===y&&S.pw===0)?1:x<y||(x===y&&S.pw===1)?-1:0)}
+// ===== Caminho de Troféus =====
+const TR_WIN=[8,15,25],TR_LOSE=[0,-4,-8],TR_CUP=[30,50,120],TR_CUPM=[1,1.25,1.5];
+// [troféus, ícone, nome, tipo, valor]
+const TR_ROAD=[[50,'🪙','150 moedas','coin',150],[120,'📦','Baú Básico','bau',0],[200,'🪙','300 moedas','coin',300],[300,'🧪','Baú de Perks','bau',2],
+ [450,'🎁','Baú Premium','bau',1],[600,'🪙','600 moedas','coin',600],[800,'🧬','Baú de Perks Premium','bau',3],[1000,'⭐','3 cartas repetidas','card',3],
+ [1250,'🎁','Baú Premium','bau',1],[1500,'💰','1.500 moedas','coin',1500],[1800,'🟠','Personagem Lendário','hero',3],[2200,'🌟','5 cartas repetidas','card',5],
+ [2600,'💰','2.500 moedas','coin',2500],[3000,'🔴','Personagem Mítico','hero',4]];
+const trPronto=i=>(SV.trm|0)>=TR_ROAD[i][0]&&!SV.trc[i];
+function trFim(w){if(NET.on||NET.role||S.train)return;let n;
+ if(S.cup)n=w?Math.round(TR_CUP[Math.min(2,SV.cup.r|0)]*TR_CUPM[SV.dif]):0;else n=w?TR_WIN[SV.dif]:TR_LOSE[SV.dif];
+ const antes=SV.tr|0;SV.tr=Math.max(0,antes+n);SV.trm=Math.max(SV.trm|0,SV.tr);sv();const d=SV.tr-antes,novo=TR_ROAD.some((r,i)=>trPronto(i));
+ const b=$('#ov').querySelector('button.b');if(b)b.insertAdjacentHTML('beforebegin',`<div style='font-weight:800;font-size:18px'>${d>0?'+':''}${d} 🏆 <small>(total ${SV.tr})</small>${novo?`<br><small style='color:#ffd23f'>🎁 Recompensa esperando no Caminho de Troféus!</small>`:''}</div>`)}
+function trBarra(){const t=SV.tr|0,nx=TR_ROAD.find(r=>r[0]>(SV.trm|0)),ant=[0,...TR_ROAD.map(r=>r[0])].filter(x=>x<=(SV.trm|0)).pop(),n=TR_ROAD.filter((r,i)=>trPronto(i)).length;
+ return`<button class='tile' style='width:100%;margin-bottom:8px;${n?'border-color:#ffd23f':''}' onclick='trS()'><b>🏆 ${t} troféus${n?` · 🎁 ${n} pra pegar!`:''}</b><div style='height:9px;background:#0007;border-radius:9px;width:100%;margin:5px 0;overflow:hidden'><div style='height:100%;background:#ffd23f;width:${nx?Math.max(0,Math.min(100,(t-ant)/(nx[0]-ant)*100)):100}%'></div></div><small>${nx?`Próximo: ${nx[1]} ${nx[2]} em ${nx[0]}`:'Caminho completo!'}</small></button>`}
+function trS(){scr('🏆 Caminho de Troféus',`<div class='card2' style='text-align:center'><b style='font-size:30px'>🏆 ${SV.tr|0}</b><br><small>Recorde: ${SV.trm|0} · a recompensa liberada não se perde</small></div>
+ <div class='card2' style='font-size:12px'>Vitória: Amador +8 · Médio +15 · Mestre +25<br>Derrota: Amador 0 · Médio −4 · Mestre −8<br>Copa: quartas +30 · semi +50 · final +120 (Médio x1,25 · Mestre x1,5)</div>
+ ${TR_ROAD.map((r,i)=>`<div class='card2' style='display:flex;align-items:center;gap:10px;${trPronto(i)?'border-color:#ffd23f':''}${(SV.trm|0)<r[0]?';opacity:.55':''}'><span style='font-size:28px'>${r[1]}</span><span style='flex:1'><b>${r[2]}</b><br><small>🏆 ${r[0]}</small></span>${SV.trc[i]?'<b>✅</b>':trPronto(i)?`<button class='buy' style='width:auto' onclick='trPega(${i})'>Pegar</button>`:'<span>🔒</span>'}</div>`).join('')}`,{keep:1})}
+function trCarta(t,sub,j,ic){unlockFx(j,ic,`<div class='rv' style='--rc:${RA[j][2]}'><div class='rt'>RECOMPENSA!</div><div style='font-size:48px'>${ic}</div><b style='font-size:18px'>${t}</b><br><small>${sub}</small></div>`,800)}
+function trPega(i){if(!trPronto(i))return;const[,ic,nome,tipo,v]=TR_ROAD[i];SV.trc[i]=1;
+ if(tipo==='coin'){SV.coins+=v;trCarta(nome,'Direto na sua carteira',2,ic)}
+ else if(tipo==='bau'){sv();opn(v,true)}
+ else if(tipo==='card'){const got={};let extra=0;for(let k=0;k<v;k++){const p=SV.own.filter(c=>stLeft(c)>0);if(!p.length){extra+=200;continue}const c=p[Math.random()*p.length|0];SV.dup[c]=dupOf(c)+1;got[c]=(got[c]||0)+1}
+  SV.coins+=extra;trCarta(nome,Object.entries(got).map(([c,n])=>n+'× '+D[c].n).join('<br>')+(extra?'<br>+'+extra+' 🪙':''),2,ic)}
+ else{const p=D.map((d,k)=>k).filter(k=>ri(D[k].ovr)===v&&!SV.own.includes(k));
+  if(p.length){const c=p[Math.random()*p.length|0];SV.own.push(c);trCarta(D[c].n,RA[v][0]+' · OVR '+D[c].ovr,v,ic)}else{const m=v===4?5000:3000;SV.coins+=m;trCarta(m+' moedas','Você já tem todos dessa raridade',v,'💰')}}
+ sv();trS()}
+function fin(){fin0();$('#ov').className='rp';startRp();const[x,y]=S.sc,w=x>y||(x===y&&S.pw===0)?1:x<y||(x===y&&S.pw===1)?-1:0;trFim(w>0);if(S.cup)cupAfter();telaFinal(w)}
 function fin0(){S.ph='end';const[a,c]=S.sc,w=a>c||(a===c&&S.pw===0),lo=a<c||(a===c&&S.pw===1),on=NET.on,r=Math.round((w?[100,180,300][SV.dif]+a*25:25)*(CXids.length?1.3:1));if(!on){if(!S.cup){SV.coins+=r;SV.pl++;if(w)SV.w++;sv()}}hint('');sEnd(w?1:lo?-1:0);
  if(on)send({k:'end',sc:S.sc,mvp:mv(1),pk:S.pk&&S.sc[0]===S.sc[1]?S.pk:0});
  ov(`<h1>${w?'Vitória! 🏆':lo?'Derrota 😭':'Empate 🤝'}</h1><div style="font-size:30px;font-weight:800">${a} × ${c}</div>${S.pw!=null?`<div style='font-size:15px'>Pênaltis: ${S.pk[0]} × ${S.pk[1]}</div>`:''}${mv(0)}${on?`<div style='font-size:13px;opacity:.8'>Partida online: sem recompensas.</div>`:`${S.cup?'':`<div class='premio' data-n='${r}'><span>+0 🪙</span>${CXids.length?' (Caos +30%)':''}</div>`}`}<button class="b" onclick="home()">Continuar</button>`)}
@@ -1284,7 +1310,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&AC2.user&&
 /* normaliza um save (local, da nuvem ou de backup): evita erro com dados de versões antigas/novas */
 function norm(s){s=s&&typeof s==='object'?s:{};const o=Array.isArray(s.own)?s.own.filter(i=>Number.isInteger(i)&&D[i]):[];if(!o.length)return null;
  const ob=x=>{const r={};if(x&&typeof x==='object')for(const k in x)if(x[k]!=null)r[k]=x[k];return r},eq=ob(s.eq);for(const k in eq)eq[k]=Array.isArray(eq[k])?eq[k]:Object.values(eq[k]);
- const r={coins:Number.isFinite(s.coins)?s.coins:300,own:[...new Set(o)],team:Array.isArray(s.team)?s.team:null,dif:[0,1,2].includes(s.dif)?s.dif:1,w:+s.w||0,pl:+s.pl||0,pk:ob(s.pk),eq,dup:ob(s.dup),star:ob(s.star),name:clean(s.name),noanim:!!s.noanim,mus:[0,1,2,3].includes(s.mus)?s.mus:0,mute:s.mute?1:0,chaos:s.chaos?1:0,cup:s.cup&&typeof s.cup==='object'&&Array.isArray(s.cup.M)?s.cup:null,ts:+s.ts||0};
+ const r={coins:Number.isFinite(s.coins)?s.coins:300,own:[...new Set(o)],team:Array.isArray(s.team)?s.team:null,dif:[0,1,2].includes(s.dif)?s.dif:1,w:+s.w||0,pl:+s.pl||0,pk:ob(s.pk),eq,dup:ob(s.dup),star:ob(s.star),tr:s.tr|0,trm:s.trm|0,trc:ob(s.trc),name:clean(s.name),noanim:!!s.noanim,mus:[0,1,2,3].includes(s.mus)?s.mus:0,mute:s.mute?1:0,chaos:s.chaos?1:0,cup:s.cup&&typeof s.cup==='object'&&Array.isArray(s.cup.M)?s.cup:null,ts:+s.ts||0};
  if(Array.isArray(s.form)&&s.form.length===3)r.form=s.form;return r}
 const hasProg=s=>s.pl>0||s.coins!==300||s.own.length>5||Object.keys(s.pk||{}).length>0;
 const sameProg=(a,b)=>a.coins===b.coins&&a.pl===b.pl&&a.w===b.w&&a.own.length===b.own.length;
@@ -1608,7 +1634,7 @@ function homeV(){const ovr=Math.round(hands[0].reduce((s,d)=>s+(d.fo||d.ovr),0)/
  <div class='chipbar'><span class='chip g'>🪙 ${SV.coins}</span><span class='chip'>🏆 ${SV.w} vit.</span><span class='chip'>⭐ OVR ${ovr}</span><span id='acb' class='chip' style='cursor:pointer' onclick='acctS()'>${acbTxt()}</span></div>
  <div class='sc'>
  ${[`<div class='sec'>Jogar</div>
- <button class='big' onclick='modeSel()'>⚽ Jogar vs IA</button>
+ ${trBarra()}<button class='big' onclick='modeSel()'>⚽ Jogar vs IA</button>
  <div style='font-size:12px;opacity:.7;text-align:center;margin:-4px 0'>Dificuldade da IA</div>
  <div class='seg'>${['Amador','Médio','Mestre'].map((n,i)=>`<button class='${SV.dif===i?'on':''}' onclick='setDif(${i})'>${n}</button>`).join('')}</div>
  <button class='tile cup' onclick='cupS()'><span class='ic'>🏆</span><span><b>Copa dos Chefes</b><small>${SV.cup?'Copa em andamento: continue!':'Mata-mata contra 7 times temáticos'}</small></span></button>
